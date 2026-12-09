@@ -19,7 +19,7 @@
 <meta name="twitter:image" content="https://offershield.klivia.in/og.png" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
 <style>
   :root{
     --bg:#06060c; --panel:rgba(255,255,255,.035); --panel-2:rgba(255,255,255,.06);
@@ -28,7 +28,6 @@
     --a1:#8b7bff; --a2:#4fd1ff; --a3:#ff7ad9;
     --red:#ff5d6c; --amber:#ffb547; --green:#43e0a0;
     --mx:50%; --my:20%;
-    --serif:"Instrument Serif", Georgia, serif;
     --mono:"JetBrains Mono", ui-monospace, Consolas, monospace;
   }
   *{box-sizing:border-box} html{scroll-behavior:smooth} html,body{margin:0}
@@ -49,7 +48,7 @@
 
   .wrap{position:relative;max-width:1160px;margin:0 auto;padding:0 24px}
   .grad{background:linear-gradient(100deg,#b5abff 0%,var(--a1) 35%,var(--a2) 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
-  .serif{font-family:var(--serif);font-weight:400;font-style:italic;letter-spacing:-.01em}
+  .serif{font-family:inherit;font-weight:800;font-style:normal;letter-spacing:inherit}
 
   /* ---------- nav ---------- */
   nav{position:sticky;top:0;z-index:50;backdrop-filter:blur(16px) saturate(140%);background:linear-gradient(180deg,rgba(6,6,12,.85),rgba(6,6,12,.4));border-bottom:1px solid transparent;transition:border-color .3s}
@@ -68,7 +67,7 @@
   .pill{display:inline-flex;align-items:center;gap:10px;font-size:13px;color:#d6d0ff;border:1px solid rgba(139,123,255,.3);background:rgba(139,123,255,.08);padding:6px 14px 6px 6px;border-radius:999px;margin-bottom:26px}
   .pill b{font-size:11px;letter-spacing:.06em;text-transform:uppercase;background:linear-gradient(135deg,var(--a1),var(--a2));color:#fff;padding:3px 9px;border-radius:999px}
   h1{font-size:clamp(44px,6.2vw,84px);line-height:.98;margin:0 0 22px;letter-spacing:-.045em;font-weight:800}
-  h1 .serif{font-size:1.08em;letter-spacing:-.02em}
+  h1 .serif{display:inline-block}
   .lead{color:var(--muted);font-size:18.5px;line-height:1.6;max-width:540px;margin:0 0 32px}
   .ctas{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
   .btn{position:relative;font:inherit;font-weight:650;font-size:15.5px;border:0;border-radius:14px;padding:15px 22px;cursor:pointer;display:inline-flex;align-items:center;gap:10px;text-decoration:none;transition:transform .2s, box-shadow .2s}
