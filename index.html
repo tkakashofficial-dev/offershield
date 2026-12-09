@@ -4,14 +4,14 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>OfferShield · Is this job offer actually real?</title>
-<meta name="description" content="Drop a screenshot of any job offer. OfferShield's vision AI inspects it, verifies the company and salary on the live web, and tells you if it's a scam before you pay." />
+<meta name="description" content="Drop a screenshot of any job offer or interview invitation. OfferShield's vision AI inspects it, verifies the company and salary on the live web, and tells you if it's a scam before you pay." />
 <meta name="theme-color" content="#06060c" />
 <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 <link rel="apple-touch-icon" href="/favicon.svg" />
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://offershield.klivia.in/" />
 <meta property="og:title" content="OfferShield · Is this job offer actually real?" />
-<meta property="og:description" content="Drop a screenshot. Vision AI + live web checks catch job-offer scams before you pay." />
+<meta property="og:description" content="Got a job offer or interview invite? Drop a screenshot. AI + live web checks catch recruitment scams before you pay." />
 <meta property="og:image" content="https://offershield.klivia.in/og.png" />
 <meta property="og:image:width" content="1200" />
 <meta property="og:image:height" content="630" />
@@ -148,6 +148,11 @@
   textarea{flex:1;width:100%;min-height:250px;resize:none;border:0;outline:0;background:transparent;color:var(--text);font:inherit;font-size:15.5px;line-height:1.65;padding:22px}
   textarea::placeholder{color:var(--dim)}
   .bar{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:12px 12px 12px 16px;border-top:1px solid var(--line);flex-wrap:wrap}
+  .steps3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:-14px 0 28px}
+  .steps3 div{display:flex;gap:12px;align-items:center;padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:var(--panel);font-size:14px;color:var(--muted);line-height:1.45}
+  .steps3 b{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:14px;color:#fff;background:linear-gradient(135deg,var(--a1),var(--a2))}
+  .steps3 strong{color:var(--text);font-weight:600}
+  @media (max-width:720px){.steps3{grid-template-columns:1fr}}
   .chips{display:flex;gap:8px;flex-wrap:wrap}
   .chip{font:inherit;font-size:13px;color:var(--muted);background:var(--panel-2);border:1px solid var(--line);border-radius:999px;padding:7px 12px;cursor:pointer;transition:.15s}
   .chip:hover{color:var(--text);border-color:var(--line-2);transform:translateY(-1px)}
@@ -274,7 +279,7 @@
 
 <nav id="nav"><div class="wrap navin">
   <a class="brand" href="#top"><img src="/favicon.svg" alt="" />OfferShield</a>
-  <div class="links"><a href="#check">Check an offer</a><a href="#how">How it works</a><a href="#quiz">Spot the scam</a><a href="#signs">Red flags</a></div>
+  <div class="links"><a href="#check">Check offer / interview</a><a href="#how">How it works</a><a href="#quiz">Spot the scam</a><a href="#signs">Red flags</a></div>
   <a class="navcta" href="#check">Try it free</a>
 </div></nav>
 
@@ -284,10 +289,10 @@
     <div class="reveal">
       <div class="pill"><b>New</b> Multimodal AI · reads screenshots like a fraud analyst</div>
       <h1>Is this job offer <span class="serif grad">actually real?</span></h1>
-      <p class="lead">Drop a screenshot of any offer letter, WhatsApp message or job ad. OfferShield's vision AI inspects it, checks the company and salary against the live web, and tells you if it's a scam <b style="color:var(--text)">before you pay a single dirham.</b></p>
+      <p class="lead">Got a <b style="color:var(--text)">job offer or an interview invitation</b>? Drop a screenshot of the email, WhatsApp message, letter or job ad. OfferShield's AI checks it against the live web and tells you if it's a scam <b style="color:var(--text)">before you pay a single dirham.</b></p>
       <div class="ctas">
-        <button class="btn btn-primary" id="heroDemo">▶ Run the live demo</button>
-        <a class="btn btn-ghost" href="#check">Check my offer →</a>
+        <a class="btn btn-primary" href="#check">Check my offer or interview →</a>
+        <button class="btn btn-ghost" id="heroDemo">▶ Watch a live demo</button>
       </div>
       <div class="trust"><span><i></i>Live AI, not canned answers</span><span><i></i>Cites its sources</span><span><i></i>Free · no sign-up</span></div>
     </div>
@@ -320,9 +325,14 @@
   <!-- ANALYZER -->
   <section id="check">
     <div class="reveal">
-      <div class="eyebrow">// Check an offer</div>
+      <div class="eyebrow">// Check an offer or interview</div>
       <h2>Drop it in. <span class="serif grad">Get the truth.</span></h2>
-      <p class="sub">Screenshot, photo of a letter, or pasted text, or all of them. Four AI steps run live, and you get a verdict with evidence.</p>
+      <p class="sub">Works for job offers, interview invitations, recruiter messages and job ads. Use a screenshot, pasted text, or both.</p>
+      <div class="steps3">
+        <div><b>1</b><span><strong>Take a screenshot</strong> of the offer or interview message</span></div>
+        <div><b>2</b><span><strong>Drop it below</strong> or paste the text</span></div>
+        <div><b>3</b><span><strong>Press Analyze</strong> and get your answer in about a minute</span></div>
+      </div>
     </div>
 
     <div class="card composer glow-border reveal">
@@ -337,7 +347,7 @@
         <input type="file" id="file" accept="image/*" hidden />
       </div>
       <div class="right">
-        <textarea id="text" placeholder="…or paste the offer text, email or WhatsApp message here.&#10;&#10;Tip: you can use both, a screenshot plus extra details."></textarea>
+        <textarea id="text" placeholder="…or paste the job offer, interview invitation, email or WhatsApp message here.&#10;&#10;Tip: you can use both, a screenshot plus extra details."></textarea>
         <div class="bar">
           <div class="chips">
             <button class="chip" id="sample">🖼 Scam screenshot</button>
@@ -407,7 +417,7 @@
     <div class="signs">
       <div class="card sign reveal"><div class="em">💸</div><h4>They ask you to pay</h4><p>Visa fees, medical fees, "processing" or "training" charges. Real employers don't charge candidates.</p></div>
       <div class="card sign reveal"><div class="em">🤑</div><h4>Too-good salary</h4><p>Several times the market rate, plus a villa and a car, for an entry-level role.</p></div>
-      <div class="card sign reveal"><div class="em">🙅</div><h4>No interview</h4><p>"You're selected!" for a job you never interviewed for, or never even applied to.</p></div>
+      <div class="card sign reveal"><div class="em">🙅</div><h4>No real interview</h4><p>"You're selected!" without an interview, or an "interview" that happens only by Telegram or WhatsApp chat.</p></div>
       <div class="card sign reveal"><div class="em">📧</div><h4>Free email domain</h4><p>HR writing from @gmail.com or @yahoo.com instead of the company's own domain.</p></div>
       <div class="card sign reveal"><div class="em">⏰</div><h4>Extreme urgency</h4><p>"Pay within 24 hours or lose the offer." Pressure is designed to stop you checking.</p></div>
       <div class="card sign reveal"><div class="em">✍️</div><h4>Sloppy document</h4><p>Typos, no letterhead, no signature or stamp, and a phone number from another country.</p></div>
@@ -417,9 +427,9 @@
 
   <!-- FINAL -->
   <div class="card final glow-border reveal">
-    <h2>Got an offer that feels <span class="serif grad">too good?</span></h2>
-    <p class="sub">Check it in under two minutes. It's free, and it could save you a month's salary.</p>
-    <div class="ctas" style="justify-content:center"><a class="btn btn-primary" href="#check">Check an offer now →</a><button class="btn btn-ghost" id="shareSite">Share with a friend</button></div>
+    <h2>Offer or interview feels <span class="serif grad">too good?</span></h2>
+    <p class="sub">Check it in under two minutes, before you pay or share your passport. It's free, and it could save you a month's salary.</p>
+    <div class="ctas" style="justify-content:center"><a class="btn btn-primary" href="#check">Check it now →</a><button class="btn btn-ghost" id="shareSite">Share with a friend</button></div>
   </div>
 
   <footer>

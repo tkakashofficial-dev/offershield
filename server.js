@@ -88,7 +88,7 @@ async function analyze({ text, image }) {
     vision = json(await chat(VISION_MODEL, [{
       role: "user",
       content: [
-        { type: "text", text: `You are a document-forensics analyst checking a job offer image (screenshot, letter, WhatsApp chat, email or ad). Reply ONLY with JSON:
+        { type: "text", text: `You are a document-forensics analyst checking a job offer or interview invitation image (screenshot, letter, WhatsApp chat, email, LinkedIn message or ad). Reply ONLY with JSON:
 {"document_type": string, "transcription": "full text you can read", "visual_findings": [{"finding": string, "severity": "high"|"medium"|"low"}], "looks_professional": boolean}
 visual_findings should cover: logo quality, spelling/grammar errors, free email domains (gmail/yahoo/outlook), phone country codes vs claimed location, missing letterhead/signature/stamp, formatting, urgency language, payment requests.` },
         { type: "image_url", image_url: { url: image } },
@@ -96,16 +96,16 @@ visual_findings should cover: logo quality, spelling/grammar errors, free email 
     }]));
     timings.vision = Date.now() - t0;
   } catch (e) {
-    if (!text) throw new Error("The vision model is busy right now. Please press Analyze again in a few seconds, or paste the offer text.");
+    if (!text) throw new Error("The vision model is busy right now. Please press Analyze again in a few seconds, or paste the message text.");
     console.log("  -> vision failed, continuing with text only:", e.message);
   }
   const offerText = [text, vision?.transcription].filter(Boolean).join("\n\n---\n\n");
-  if (!offerText.trim()) throw new Error("Paste the offer text or drop a screenshot.");
+  if (!offerText.trim()) throw new Error("Paste the offer or interview message, or drop a screenshot.");
 
   // 2. EXTRACT + PLAN
   t0 = Date.now();
   const facts = json(await chat(TEXT_MODEL, [
-    { role: "system", content: "You analyze job offers for the UAE/GCC job market. Reply ONLY with JSON." },
+    { role: "system", content: "You analyze job offers and interview invitations for the UAE/GCC job market. Interview scams often ask for fees, use free email or chat apps, or skip real interviews. Reply ONLY with JSON." },
     { role: "user", content: `Offer:\n"""${offerText.slice(0, 5000)}"""\n\nReturn JSON: {"company": string|null, "role": string|null, "location": string|null, "salary_offered": string|null, "contact_email": string|null, "contact_phone": string|null, "fees_requested": string|null, "queries": [3 web searches: 1) is "<company>" a real registered company in UAE (official site/LinkedIn), 2) "<company> job offer scam" or "<email domain> recruitment scam", 3) average salary for <role> in <location> 2026]}` },
   ]));
   timings.extract = Date.now() - t0;
@@ -120,7 +120,7 @@ visual_findings should cover: logo quality, spelling/grammar errors, free email 
   t0 = Date.now();
   const verdict = json(await chat(TEXT_MODEL, [
     { role: "system", content: "You are OfferShield, protecting job seekers in the UAE from recruitment fraud. UAE law: employers pay visa and recruitment costs; candidates must never pay. Cite evidence like [2]. Reply ONLY with JSON." },
-    { role: "user", content: `Offer text:\n"""${offerText.slice(0, 5000)}"""\n\nVisual forensics: ${JSON.stringify(vision?.visual_findings || "no image")}\nExtracted: ${JSON.stringify(facts)}\n\nWeb evidence:\n${evidence}\n\nReturn JSON: {"verdict": "Legit" | "Needs checking" | "Suspicious" | "Scam", "risk_score": 0-100, "summary": 2 sentences, "company_check": {"status": "Verified"|"Unclear"|"Not found"|"Impersonated", "detail": string}, "salary_check": {"offered": string, "market": string, "status": "Realistic"|"High"|"Unrealistic"|"Low"|"Unknown"}, "red_flags": [strings], "green_flags": [strings], "questions_to_ask": [3 strings], "next_steps": [3 strings], "safe_reply": "a short polite message the candidate can send back to verify the offer"}` },
+    { role: "user", content: `Offer text:\n"""${offerText.slice(0, 5000)}"""\n\nVisual forensics: ${JSON.stringify(vision?.visual_findings || "no image")}\nExtracted: ${JSON.stringify(facts)}\n\nWeb evidence:\n${evidence}\n\nReturn JSON: {"verdict": "Legit" | "Needs checking" | "Suspicious" | "Scam", "risk_score": 0-100, "summary": 2 sentences, "company_check": {"status": "Verified"|"Unclear"|"Not found"|"Impersonated", "detail": string}, "salary_check": {"offered": string, "market": string, "status": "Realistic"|"High"|"Unrealistic"|"Low"|"Unknown"}, "red_flags": [strings], "green_flags": [strings], "questions_to_ask": [3 strings], "next_steps": [3 strings], "safe_reply": "a short polite message the candidate can send back to verify the offer or interview"}` },
   ]));
   timings.verdict = Date.now() - t0;
 
