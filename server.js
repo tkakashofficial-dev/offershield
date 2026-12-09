@@ -78,12 +78,15 @@ async function search(query) {
   return ((await r.json()).results || []).map((x) => ({ title: x.title, url: x.url, content: (x.content || "").slice(0, 600), query }));
 }
 
-async function analyze({ text, image }) {
+// emit(event) streams each agent step to the browser as it happens (no-op for the plain JSON endpoint).
+async function analyze({ text, image }, emit = () => {}) {
   const timings = {};
   let t0 = Date.now();
 
   // 1. VISION - read the screenshot like a forensic analyst
   let vision = null;
+  if (image) emit({ type: "step", step: "vision", status: "start", model: VISION_MODEL });
+  else emit({ type: "step", step: "vision", status: "skip" });
   if (image) try {
     vision = json(await chat(VISION_MODEL, [{
       role: "user",
@@ -95,36 +98,84 @@ visual_findings should cover: logo quality, spelling/grammar errors, free email 
       ],
     }]));
     timings.vision = Date.now() - t0;
+    emit({ type: "step", step: "vision", status: "done", ms: timings.vision, data: { document_type: vision.document_type, visual_findings: vision.visual_findings || [] } });
   } catch (e) {
     if (!text) throw new Error("The vision model is busy right now. Please press Analyze again in a few seconds, or paste the message text.");
     console.log("  -> vision failed, continuing with text only:", e.message);
+    emit({ type: "step", step: "vision", status: "error", message: "Vision model busy, continuing with the text only" });
   }
   const offerText = [text, vision?.transcription].filter(Boolean).join("\n\n---\n\n");
   if (!offerText.trim()) throw new Error("Paste the offer or interview message, or drop a screenshot.");
 
   // 2. EXTRACT + PLAN
   t0 = Date.now();
+  emit({ type: "step", step: "extract", status: "start", model: TEXT_MODEL });
   const facts = json(await chat(TEXT_MODEL, [
     { role: "system", content: "You analyze job offers and interview invitations for the UAE/GCC job market. Interview scams often ask for fees, use free email or chat apps, or skip real interviews. Reply ONLY with JSON." },
     { role: "user", content: `Offer:\n"""${offerText.slice(0, 5000)}"""\n\nReturn JSON: {"company": string|null, "role": string|null, "location": string|null, "salary_offered": string|null, "contact_email": string|null, "contact_phone": string|null, "fees_requested": string|null, "queries": [3 web searches: 1) is "<company>" a real registered company in UAE (official site/LinkedIn), 2) "<company> job offer scam" or "<email domain> recruitment scam", 3) average salary for <role> in <location> 2026]}` },
   ]));
   timings.extract = Date.now() - t0;
+  const { queries: plannedQueries = [], ...extracted } = facts;
+  emit({ type: "step", step: "extract", status: "done", ms: timings.extract, data: extracted });
 
-  // 3. SEARCH
+  // 3. SEARCH - each query is a tool call; results stream back as they arrive
   t0 = Date.now();
-  const results = (await Promise.all((facts.queries || []).slice(0, 3).map((q) => search(q).catch(() => [])))).flat();
+  const queries = plannedQueries.slice(0, 3);
+  emit({ type: "step", step: "search", status: "start", data: { queries } });
+  const perQuery = await Promise.all(queries.map(async (q, i) => {
+    emit({ type: "tool", id: i, query: q, status: "start" });
+    const found = await search(q).catch(() => []);
+    emit({ type: "tool", id: i, query: q, status: "done", results: found.map(({ title, url }) => ({ title, url })) });
+    return found;
+  }));
+  const results = perQuery.flat();
   timings.search = Date.now() - t0;
+  emit({ type: "step", step: "search", status: "done", ms: timings.search, data: { count: results.length } });
   const evidence = results.map((r, i) => `[${i + 1}] ${r.title} (${r.url})\n${r.content}`).join("\n\n");
 
   // 4. VERDICT
   t0 = Date.now();
+  emit({ type: "step", step: "verdict", status: "start", model: TEXT_MODEL });
   const verdict = json(await chat(TEXT_MODEL, [
     { role: "system", content: "You are OfferShield, protecting job seekers in the UAE from recruitment fraud. UAE law: employers pay visa and recruitment costs; candidates must never pay. Cite evidence like [2]. Reply ONLY with JSON." },
     { role: "user", content: `Offer text:\n"""${offerText.slice(0, 5000)}"""\n\nVisual forensics: ${JSON.stringify(vision?.visual_findings || "no image")}\nExtracted: ${JSON.stringify(facts)}\n\nWeb evidence:\n${evidence}\n\nReturn JSON: {"verdict": "Legit" | "Needs checking" | "Suspicious" | "Scam", "risk_score": 0-100, "summary": 2 sentences, "company_check": {"status": "Verified"|"Unclear"|"Not found"|"Impersonated", "detail": string}, "salary_check": {"offered": string, "market": string, "status": "Realistic"|"High"|"Unrealistic"|"Low"|"Unknown"}, "red_flags": [strings], "green_flags": [strings], "questions_to_ask": [3 strings], "next_steps": [3 strings], "safe_reply": "a short polite message the candidate can send back to verify the offer or interview"}` },
   ]));
   timings.verdict = Date.now() - t0;
+  emit({ type: "step", step: "verdict", status: "done", ms: timings.verdict });
 
   return { vision, facts, verdict, sources: results.map(({ title, url }) => ({ title, url })), timings, models: { vision: image ? VISION_MODEL : null, text: TEXT_MODEL } };
+}
+
+// Follow-up questions about a finished check. The browser sends back the verdict context it received.
+async function ask({ question, context = {}, history = [] }) {
+  const q = String(question || "").trim().slice(0, 500);
+  if (!q) throw new Error("Type a question first.");
+  const ctx = JSON.stringify({
+    verdict: context.verdict, facts: context.facts,
+    sources: (context.sources || []).slice(0, 12).map((s, i) => `[${i + 1}] ${s.title} ${s.url}`),
+  }).slice(0, 8000);
+  const past = (Array.isArray(history) ? history : []).slice(-6)
+    .filter((m) => m && (m.role === "user" || m.role === "assistant"))
+    .map((m) => ({ role: m.role, content: String(m.content || "").slice(0, 1500) }));
+  return chat(TEXT_MODEL, [
+    { role: "system", content: "You are OfferShield, an AI agent that protects job seekers in the UAE from recruitment fraud. You already analysed the candidate's job offer or interview invitation; the analysis is below. Answer follow-up questions briefly (under 120 words), practically and kindly. Cite sources like [2] when you rely on them. UAE law: employers pay visa and recruitment costs. Never tell the user to pay anything. Plain text only, no markdown headings.\n\nAnalysis:\n" + ctx },
+    ...past,
+    { role: "user", content: q },
+  ]);
+}
+const askHits = new Map();
+function allowAsk(ip) {
+  const now = Date.now(), list = (askHits.get(ip) || []).filter((t) => now - t < 3600e3);
+  if (list.length >= 20) return "You've reached the follow-up limit for this hour.";
+  list.push(now); askHits.set(ip, list); return null;
+}
+function readBody(req, max) {
+  return new Promise((resolve, reject) => {
+    let body = "", size = 0;
+    req.on("data", (c) => { size += c.length; if (size < max) body += c; });
+    req.on("end", () => size >= max ? reject(new Error("Image too large (max ~8 MB).")) : resolve(JSON.parse(body || "{}")));
+    req.on("error", reject);
+  });
 }
 
 http.createServer((req, res) => {
@@ -146,6 +197,42 @@ http.createServer((req, res) => {
   if (req.method === "GET" && req.url === "/health") {
     res.writeHead(200, { "Content-Type": "text/plain" });
     return res.end("ok");
+  }
+  // Streaming agent run: one JSON event per line (NDJSON) so the UI shows each step live.
+  if (req.method === "POST" && req.url === "/api/check/stream") {
+    const limited = allow(clientIp(req));
+    if (limited) {
+      res.writeHead(429, { "Content-Type": "application/json" });
+      return res.end(JSON.stringify({ error: limited }));
+    }
+    readBody(req, 12e6).then(async (input) => {
+      res.writeHead(200, { "Content-Type": "application/x-ndjson; charset=utf-8", "Cache-Control": "no-cache, no-transform", "X-Accel-Buffering": "no" });
+      const emit = (e) => { if (!res.writableEnded) res.write(JSON.stringify(e) + "\n"); };
+      const ping = setInterval(() => emit({ type: "ping" }), 10000); // keep proxies from closing a quiet stream
+      try { emit({ type: "result", data: await analyze(input, emit) }); }
+      catch (e) { console.error(e); emit({ type: "error", message: e.message }); }
+      finally { clearInterval(ping); res.end(); }
+    }).catch((e) => {
+      res.writeHead(400, { "Content-Type": "application/json" });
+      res.end(JSON.stringify({ error: e.message }));
+    });
+    return;
+  }
+  if (req.method === "POST" && req.url === "/api/ask") {
+    const limited = allowAsk(clientIp(req));
+    if (limited) {
+      res.writeHead(429, { "Content-Type": "application/json" });
+      return res.end(JSON.stringify({ error: limited }));
+    }
+    readBody(req, 2e5).then(ask).then((answer) => {
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end(JSON.stringify({ answer }));
+    }).catch((e) => {
+      console.error(e);
+      res.writeHead(500, { "Content-Type": "application/json" });
+      res.end(JSON.stringify({ error: e.message }));
+    });
+    return;
   }
   if (req.method === "POST" && req.url === "/api/check") {
     const limited = allow(clientIp(req));
