@@ -132,9 +132,16 @@ http.createServer((req, res) => {
     res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
     return res.end(fs.readFileSync(path.join(__dirname, "index.html")));
   }
-  if (req.method === "GET" && req.url === "/sample-offer.png") {
-    res.writeHead(200, { "Content-Type": "image/png" });
-    return res.end(fs.readFileSync(path.join(__dirname, "sample-offer.png")));
+  const STATIC = {
+    "/sample-offer.png": ["sample-offer.png", "image/png"],
+    "/og.png": ["og.png", "image/png"],
+    "/favicon.svg": ["favicon.svg", "image/svg+xml"],
+    "/favicon.ico": ["favicon.svg", "image/svg+xml"],
+  };
+  if (req.method === "GET" && STATIC[req.url]) {
+    const [file, type] = STATIC[req.url];
+    res.writeHead(200, { "Content-Type": type, "Cache-Control": "public, max-age=86400" });
+    return res.end(fs.readFileSync(path.join(__dirname, file)));
   }
   if (req.method === "GET" && req.url === "/health") {
     res.writeHead(200, { "Content-Type": "text/plain" });
